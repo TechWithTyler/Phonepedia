@@ -70,9 +70,13 @@ extension Phone {
 
         // MARK: - Corded Phone Styles
 
-        case desk = "Desk"
+        case desk = "Push-Button Desk"
 
-        case slim = "Slim/Wall"
+        case rotaryDesk = "Rotary Desk"
+
+        case slim = "Push-Button Slim/Wall"
+
+        case rotarySlim = "Rotary Slim/Wall"
 
         case candlestick = "Candlestick"
 

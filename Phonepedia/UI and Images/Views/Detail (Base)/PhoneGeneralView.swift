@@ -452,20 +452,20 @@ In most cases, if the base has a charge light/display message, the completion of
     var cordedOnlyGroup: some View {
         Picker("Style", selection: $phone.cordedPhoneType) {
             Section(header: Text("Desk")) {
-                Text("Push-Button Desk").tag(0)
-                Text("Rotary Desk").tag(1)
+                Text(Phone.CordedPhoneStyle.desk.rawValue).tag(0)
+                Text(Phone.CordedPhoneStyle.rotaryDesk.rawValue).tag(1)
             }
             Section(header: Text("Slim/Wall")) {
-                Text("Push-Button Slim/Wall").tag(2)
-                Text("Rotary Slim/Wall").tag(3)
+                Text(Phone.CordedPhoneStyle.slim.rawValue).tag(2)
+                Text(Phone.CordedPhoneStyle.rotarySlim.rawValue).tag(3)
             }
             Section(header: Text("Vintage/Replicas")) {
-                Text("Candlestick").tag(6)
-                Text("Wooden Box").tag(7)
+                Text(Phone.CordedPhoneStyle.candlestick.rawValue).tag(6)
+                Text(Phone.CordedPhoneStyle.woodenBox.rawValue).tag(7)
             }
             Section(header: Text("Other")) {
-                Text("Base-less").tag(4)
-                Text("Novelty").tag(5)
+                Text(Phone.CordedPhoneStyle.baseless.rawValue).tag(4)
+                Text(Phone.CordedPhoneStyle.novelty.rawValue).tag(5)
             }
         }
         .onChange(of: phone.cordedPhoneType) { oldValue, newValue in

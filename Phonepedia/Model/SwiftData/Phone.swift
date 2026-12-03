@@ -1025,7 +1025,7 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         } else if basePhoneType == 2 {
             return PhoneType.cellularHandset.rawValue
         } else {
-            return PhoneType.corded.rawValue
+            return "\(PhoneType.corded.rawValue) \(cordedPhoneStyleText)"
         }
     }
 
@@ -1042,6 +1042,29 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
             return CordlessBaseType.messagingBase.rawValue
         } else {
             return hasTransmitOnlyBase ? CordlessBaseType.hiddenBase.rawValue : CordlessBaseType.locatorBase.rawValue
+        }
+    }
+
+    // The text to display for a corded phone's style.
+    @Transient
+    var cordedPhoneStyleText: String {
+        switch cordedPhoneType {
+            case 1:
+                return CordedPhoneStyle.rotaryDesk.rawValue
+            case 2:
+                return CordedPhoneStyle.slim.rawValue
+            case 3:
+                return CordedPhoneStyle.rotarySlim.rawValue
+            case 4:
+                return CordedPhoneStyle.baseless.rawValue
+            case 5:
+                return CordedPhoneStyle.novelty.rawValue
+            case 6:
+                return CordedPhoneStyle.candlestick.rawValue
+            case 7:
+                return CordedPhoneStyle.woodenBox.rawValue
+            default:
+                return CordedPhoneStyle.desk.rawValue
         }
     }
 
