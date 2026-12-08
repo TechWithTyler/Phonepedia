@@ -70,7 +70,7 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
     // The phone type for non-cordless phones. 0 = corded, 1 = Wi-Fi handset, 2 = cellular handset.
     var basePhoneType: Int = 0
 
-    // Whether the base doubles as a home network hub, wireless router, fax, or all-in-one printer.
+    // Whether the base doubles as a home network hub (1), wireless router (2), fax (3), or all-in-one printer (4).
     var doublesAs: Int = 0
 
     // The model number assigned to new cordless devices.
@@ -298,7 +298,7 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
     // The location of the ringer and electronics in a slim corded phone. 0 = base, 1 = receiver.
     var cordedRingerLocation: Int = 0
 
-    // The number of included cordless devices. 0 = not cordless, 1 or higher = cordless phone with X included cordless devices.
+    // The number of included cordless devices. 0 = not cordless or cordless devices optional, 1 or higher = cordless phone with X included cordless devices.
     var numberOfIncludedCordlessHandsets: Int = 2
 
     // Whether the phone is a corded/cordless phone that doesn't come with cordless devices.
@@ -322,7 +322,7 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
     // Whether the phone supports range extenders.
     var supportsRangeExtenders: Bool = false
 
-    // Whether the phone places a call on hold if the cordless device goes out of range.
+    // Whether the phone briefly places a call on hold if the cordless device goes out of range.
     var holdForOutOfRange: Bool = false
 
     // Whether the base is transmit-only (i.e. doesn't have a charging area or corded receiver).
@@ -560,7 +560,7 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
     // Whether names or numbers in the phonebook are announced as they're scrolled through.
     var hasTalkingPhonebook: Bool = false
 
-    // The type of base display. 0 = none, 1 = LED message counter, 2 = LCD message counter with status items, 3 = segmented monochrome, 4 = traditional monochrome, 5 = full-dot monochrome with status items, 6 = full-dot monochrome, 7 = color, 8 = monochrome touchscreen, 9 = color touchscreen.
+    // The type of base display. 0 = none, 1 = LED message counter, 2 = LCD message counter, 3 = segmented monochrome, 4 = traditional monochrome, 5 = full-dot monochrome with status items, 6 = full-dot monochrome, 7 = color, 8 = monochrome touchscreen, 9 = color touchscreen.
     var baseDisplayType: Int = 0
 
     // Whether the base display has brightness and/or contrast adjustment. 0 = none, 1 = contrast, 2 = brightness, 3 = brightness and contrast.
@@ -611,7 +611,7 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
     // Whether the base navigation button's up and down arrows function as the volume buttons.
     var baseNavigatorKeyUpDownVolume: Bool = false
 
-    // How many buttons are backlit. 0 = none, 1 = numbers only, 2 = numbers + some function buttons, 3 = numbers + all function buttons, 4 = numbers + navigation button, 5 = all buttons.
+    // How many buttons are backlit. 0 = none, 1 = numbers only, 2 = numbers + some function buttons, 3 = numbers + all function buttons, 4 = numbers + navigation button, 5 = all buttons, 6 = front light.
     var baseKeyBacklightAmount: Int = 0
 
     // The button layer that's backlit. 0 = background, 1 = foreground.
@@ -1655,44 +1655,53 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
 
     // MARK: - Property Change Handlers
 
+    // This method handles changes to the phone's brand.
     func brandChanged(oldValue: String, newValue: String) {
         if newValue.isEmpty {
             brand = Phone.mockBrand
         }
     }
 
+    // This method handles changes to the phone's model number.
     func modelNumberChanged(oldValue: String, newValue: String) {
+        // 1. If the model number is empty, set it to the mock model number.
         if newValue.isEmpty {
             model = Phone.mockModel
         }
+        // 2. If the selected handset number digit is no longer present in the model number, deselect it.
         guard let digit = handsetNumberDigit, let digitIndex = handsetNumberDigitIndex else { return }
         let array = newValue.split(separator: String())
-        if digitIndex > array.count - 1 {
-            deselectHandsetNumberDigit()
-        } else if array[digitIndex] != String(digit) {
+        let digitIndexOutOfBounds = digitIndex > array.count - 1
+        if digitIndexOutOfBounds || array[digitIndex] != String(digit) {
             deselectHandsetNumberDigit()
         }
     }
 
+    // This method handles changes to whether the handset number digit represents X number of included cordless devices or 1 + X additional cordless devices.
     func handsetNumberDigitRepresentsChanged(oldValue: Int, newValue: Int) {
+        // 1. Make sure the handset number digit isn't nil.
         guard handsetNumberDigit != nil else { return }
+        // 2. If switching from "digit indicates X included cordless devices" to "digit indicates 1 + X included cordless devices", increase the number of included cordless devices by 1.
         if newValue == 1 && oldValue == 0 {
             numberOfIncludedCordlessHandsets += 1
         }
+        // 3. If switching the other way, decrease it.
         if newValue == 0 && oldValue == 1 {
             numberOfIncludedCordlessHandsets -= 1
         }
     }
 
+    // This method handles changes to whether the phone has an answering system.
     func hasAnsweringSystemChanged(oldValue: Int, newValue: Int) {
-        if newValue == 1 {
-            if answeringSystemMenuOnBase == 0 {
-                answeringSystemMenuOnBase = 1
-            }
+        // 1. If the answering system is only accessible via the base or it's a corded phone, and answeringSystemMenuOnBase is 0 (none), set it to 1 (voice prompts).
+        if newValue == 1 && answeringSystemMenuOnBase == 0 {
+            answeringSystemMenuOnBase = 1
         }
+        // 2. If the answering system is only accessible via a handset, set hasMessageList to false for the base.
         if newValue == 0 || newValue == 2 {
             hasMessageList = false
         }
+        // 3. If the answering system is only accessible via the base, allow deletion of all messages and set each cordless device's hasMessageList property to false.
         if newValue < 2 {
             if allMessageDeletion == 0 {
                 allMessageDeletion = 1
@@ -1703,17 +1712,22 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         }
     }
 
+    // This method handles changes to Bluetooth cell phonebook transfer support.
     func bluetoothPhonebookTransfersChanged(oldValue: Int, newValue: Int) {
+        // If not supported, set phonebook transfer dialing codes and base/in-background transfer support to false.
         if newValue == 0 {
             supportsPhonebookTransferDialingCodes = false
             baseOrInBackgroundPhonebookTransfer = false
         }
     }
 
+    // This method handles changes to the base's phonebook capacity.
     func basePhonebookCapacityChanged(oldValue: Int, newValue: Int) {
+        // 1. If the new value is less than phonebookTransferRequiredMaxCapacity, set bluetoothPhonebookTransfers to 0 (not supported).
         if newValue < phonebookTransferRequiredMaxCapacity {
             bluetoothPhonebookTransfers = 0
         }
+        // 2. If the new value is 0, reset all properties which only apply to phones with base phonebooks.
         if newValue == 0 {
             canBlockEveryoneNotInPhonebook = false
             redialNameDisplay = 0
@@ -1723,7 +1737,9 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         }
     }
 
+    // This method handles changes to the base's call block capacity.
     func callBlockCapacityChanged(oldValue: Int, newValue: Int) {
+        // Reset all call block-related properties if the capacity is 0.
         if newValue == 0 {
             canBlockNumberlessCalls = false
             canBlockEveryoneNotInPhonebook = false
@@ -1742,13 +1758,17 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         }
     }
 
+    // This method handles changes to whether the base supports wired headsets.
     func supportsWiredHeadsetsChanged(oldValue: Bool, newValue: Bool) {
+        // If not supported and musicOnHoldLive is true, set it to false.
         if !newValue && musicOnHoldLive {
             musicOnHoldLive = false
         }
     }
 
+    // This method handles changes to the number of lines.
     func numberOfLandlinesChanged(oldValue: Int, newValue: Int) {
+        // 1. If the new value is 1, set all properties relating to line buttons.
         if newValue < 2 {
             answeringSystemMultilineButtonLayout = 0
             for handset in cordlessHandsetsIHave {
@@ -1757,24 +1777,27 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
                 }
             }
         }
+        // If the new value is less than 4, set hasAutoAttendantAndPersonalMailboxes to false.
         if newValue < 4 {
             hasAutoAttendantAndPersonalMailboxes = false
         }
-        if newValue > 1 {
-            numberOfMailboxes = 1
-        }
     }
 
+    // This method handles changes to the phone's release year.
     func releaseYearChanged(oldValue: Int, newValue: Int) {
+        // 1. If the acquisition year is older than the release year, set the acquisition year to the release year.
         if acquisitionYear < newValue && acquisitionYear != -1 {
             acquisitionYear = releaseYear
         }
+        // 2. If the release year is the current year, set the acquisition year to the current year.
         if newValue == currentYear {
             acquisitionYear = currentYear
         }
     }
 
+    // This method handles changes to the base's maximum number of Bluetooth cell phones.
     func baseBluetoothCellPhonesSupportedChanged(oldValue: Int, newValue: Int) {
+        // If not supported, reset all properties relating to Bluetooth cell phone linking. If bluetoothPhonebookTransfers is 2 (save to separate cell phonebook), set it to 1 (save to home phonebook).
         if newValue == 0 {
             cellLineOnlyBehavior = 0
             cellLineInUseStatusOnBase = 0
@@ -1791,13 +1814,17 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         }
     }
 
+    // This method handles changes to the phone's corded phone power source.
     func cordedPowerSourceChanged(oldValue: Int, newValue: Int) {
+        // If line power only and the selected "new voicemail" detection method requires AC power or batteries, set it to 0 (none).
         if newValue == 0 && requiresACPowerOrBatteriesForVoicemailIndication {
             voicemailIndication = 0
         }
     }
 
+    // This method handles changes to the general phone type.
     func basePhoneTypeChanged(oldValue: Int, newValue: Int) {
+        // 1. If the phone type was changed to Wi-Fi or Cellular Handset and the release year is older than the oldest for that phone type, set it to the oldest for that phone type.
         if newValue == 1 && releaseYear < oldestWiFiHandsetYear {
             releaseYear = oldestWiFiHandsetYear
         } else if newValue == 2 && releaseYear < oldestCellularHandsetYear {
@@ -1805,7 +1832,9 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         }
     }
 
+    // This method handles changes to whether cordless devices are optional.
     func isOptionalCordlessChanged(oldValue: Bool, newValue: Bool) {
+        // If true, set cordedPowerSource to 2 (AC power), cordedPhoneType to 0 (push-button desk) and cordedRingerType to 1 (electronic).
         if newValue {
             if cordedPowerSource < 2 {
                 cordedPowerSource = 2
@@ -1815,34 +1844,40 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         }
     }
 
+    // This method handles changes to whether the phone is cordless.
     func isCordlessChanged(oldValue: Bool, newValue: Bool) {
         if newValue {
+            // 1. If cordless, set the release year to the oldest cordless phone year if set to an earlier year.
             if releaseYear < oldestHandsetYear {
                 releaseYear = oldestHandsetYear
             }
-            if dialMode == 0 {
-                dialMode = 2
-            }
+            // 2. If hasBaseKeypad is false, set baseOneTouchDialCard to 1 (paper) and baseOneTouchDialExpansionModulesSupported to false.
             if !hasBaseKeypad {
                 if baseOneTouchDialCard == 2 {
                     baseOneTouchDialCard = 1
                 }
                 baseOneTouchDialExpansionModulesSupported = false
             }
+            // 3. Reset all corded phone-related properties.
             cordedPhoneType = 0
             cordedRingerType = 1
             cordedPowerSource = 0
+            // 4. If baseKeyBacklightAmount is 6 (front light), set it to 5 (backlight all buttons).
             if baseKeyBacklightAmount > 6 {
                 baseKeyBacklightAmount = 5
             }
+            // 5. Set the general phone type to 0 (corded/cordless).
             basePhoneType = 0
         } else {
+            // 6. If it's a line-powered corded phone and the selected "new voicemail" detection method requires AC power or batteries, set it to 0 (none).
             if cordedPowerSource == 0 && requiresACPowerOrBatteriesForVoicemailIndication {
                 voicemailIndication = 0
             }
+            // 7. If not cordless and the answering system was set as accessible only via a handset, set hasAnsweringSystem to 1 (base only).
             if hasAnsweringSystem > 1 {
                 hasAnsweringSystem = 1
             }
+            // 8. If not cordless, reset all cordless phone-related properties.
             cordlessPowerBackupMode = 0
             ecoMode = 0
             cordedReceiverMainColorBinding.wrappedValue = .black
@@ -1860,62 +1895,76 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         }
     }
 
+    // This method handles changes to the number of included cordless devices.
     func numberOfIncludedCordlessHandsetsChanged(oldValue: Int, newValue: Int) {
+        // 1. If the new value is 1 or more and isOptionalCordless is true, set isOptionalCordless to false.
         if newValue > 0 && isOptionalCordless {
             isOptionalCordless = false
         }
+        // 2. If the new value is greater than the maximum number of cordless devices, increase the limit.
         if newValue > maxCordlessHandsets {
             maxCordlessHandsets = newValue
         }
     }
 
+    // This method handles changes to the maximum number of cordless devices.
     func maxCordlessHandsetsChanged(oldValue: Int, newValue: Int) {
-        for handset in cordlessHandsetsIHave {
-            if handset.handsetNumber + 1 > newValue && handset.registeredTo == 0 {
-                handset.registeredTo = 1
-            }
+        // 1. If the new value is greater than 1 and the base only has a single locator button, set deregistration to 1 (allow deregistering this cordless device from itself).
+        if newValue > 1 && locatorButtons == 0 {
+            deregistration = 1
         }
-        if newValue > 1 {
-            if locatorButtons == 0 {
-                deregistration = 1
-            }
-        }
+        // 2. If the new value is less than 8, set hasAutoAttendantAndPersonalMailboxes to false.
         if newValue < 8 {
             hasAutoAttendantAndPersonalMailboxes = false
         }
+        // 3. If the new value is greater than 12, set locatorButtons to 0 (single button pages all handsets).
+        if newValue > 12 {
+            locatorButtons = 0
+        }
     }
 
+    // This method handles changes to the phone's cordless frequency.
     func frequencyChanged(oldValue: Double, newValue: Double) {
+        // 1. If switching from 1.7MHz analog to a newer cordless phone frequency and cordlessDeviceLinkingMethod is 0 (any handset works with any base it's near), set it to 3 (set security code by placing the handset on the base) if the base has a handset charging area, or 2 (set security code using switches) if not.
         if newValue > Phone.CordlessFrequency.analog1_7MHzOver46MHz.rawValue && cordlessDeviceLinkingMethod == 0 {
             cordlessDeviceLinkingMethod = baseChargesHandset ? 3 : 2
         }
         if !isDigitalCordless {
+            // 2. If it's an analog cordless phone and cordlessDeviceLinkingMethod is 4 (registration), set it to 3 (set security code by placing the handset on the base) if the base has a handset charging area, or 2 (set security code using switches) if not.
             if cordlessDeviceLinkingMethod == 4 {
                 cordlessDeviceLinkingMethod = baseChargesHandset ? 3 : 2
             }
+            // 3. If it's an analog cordless phone and maxCordlessHandsets is greater than 1, set it to unlimited.
             if maxCordlessHandsets > 1 {
                 maxCordlessHandsets = Int.max
             }
+            // 4. If it's an analog cordless phone, set locatorButtons to 0 (single button pages all handsets) and reset the deregistration property.
             locatorButtons = 0
             deregistration = 1
         }
+        // 5. If it's a DECT phone and cordlessDeviceLinkingMethod isn't 1 (factory-linked) or 4 (registration), set it to 4.
         if isDECTCordless && (cordlessDeviceLinkingMethod != 1 || cordlessDeviceLinkingMethod != 4) {
             cordlessDeviceLinkingMethod = 4
         }
     }
 
+    // This method handles changes to the phone's cordless device linking method.
     func cordlessDeviceLinkingMethodChanged(oldValue: Int, newValue: Int) {
+        // 1. If not using registration and the phone supports more than 1 cordless handset, set maxCordlessHandsets to unlimited, set hasTransmitOnlyBase to false, make the phone cordless-only if set to use a digital security code, reset the placeOnBaseAutoRegister, deregistration, and locatorButtons properties, and set the fitsOnBase property of all cordless devices to true.
         if newValue < 4 && maxCordlessHandsets > 1 {
             maxCordlessHandsets = Int.max
             hasTransmitOnlyBase = false
-            cordedReceiverMainColorBinding.wrappedValue = .clear
+            if newValue > 1 {
+                cordedReceiverMainColorBinding.wrappedValue = .clear
+            }
             placeOnBaseAutoRegister = false
-            deregistration = 0
+            deregistration = 1
             locatorButtons = 0
             for handset in cordlessHandsetsIHave {
                 handset.fitsOnBase = true
             }
         }
+        // 2. If using registration, set the ringsOnBase property of all cordless devices to true.
         if newValue == 4 {
             for handset in cordlessHandsetsIHave {
                 handset.ringsOnBase = true
@@ -1923,17 +1972,18 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         }
     }
 
+    // This method handles changes to whether the phone has a transmit-only base.
     func transmitOnlyBaseChanged(oldValue: Bool, newValue: Bool) {
         if newValue {
+            // 1. If true, set the fitsOnBase property of all cordless devices to false.
             for handset in cordlessHandsetsIHave {
                 handset.fitsOnBase = false
             }
-            if maxCordlessHandsets == -1 {
-                maxCordlessHandsets = 1
-            }
+            // 2. If set to use a digital security code, set cordlessDeviceLinkingMethod to 1 (factory-linked).
             if cordlessDeviceLinkingMethod > 1 && cordlessDeviceLinkingMethod != 4 {
                 cordlessDeviceLinkingMethod = 1
             }
+            // 3. Set other properties that don't apply to a transmit-only base phone.
             dialWithBaseDuringHandsetCall = false
             hasPickUpToSwitch = false
             hasChargerSizeBase = false
@@ -1948,69 +1998,93 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         }
     }
 
+    // This method handles changes to the total number of base ringtones.
     func totalBaseRingtonesChanged(oldValue: Int, newValue: Int) {
-        if baseCellRingtone == 3 {
+        // 1. If baseCellRingtone was set to 3 (selectable) and the new total number of ringtones is less than 2, set baseCellRingtone to 1 (use landline ringtone).
+        if baseCellRingtone == 3 && newValue < 2 {
             baseCellRingtone = 1
         }
-        if newValue < oldValue && (baseIntercomRingtone >= (totalBaseRingtones + 1) || baseIntercomRingtone == 1) {
-            baseIntercomRingtone -= 1
+        // 2. If the new value is less than the old value and baseIntercomRingtone is set to a specific tone number which no longer exists, set it to the highest allowed value.
+        if newValue < oldValue && (baseIntercomRingtone >= (totalBaseRingtones + 1)) {
+            baseIntercomRingtone = totalBaseRingtones + 1
+        }
+        // 3. If the new value is 1 and baseIntercomRingtone is set to 1 (selectable ringtone) or higher (a specific ringtone number), set it to 0.
+        if newValue == 1 && baseIntercomRingtone > 0 {
+            baseIntercomRingtone = 0
         }
     }
 
+    // This method handles changes to the base's voicemail quick dial method.
     func voicemailQuickDialChanged(oldValue: Int, newValue: Int) {
+        // If set to use speed dial 1 and the base speed dial capacity is 10 or more, set it to 9.
         if newValue == 2 && baseSpeedDialCapacity > 9 {
             baseSpeedDialCapacity = 9
         }
     }
 
+    // This method handles changes to the base's diaplay type.
     func baseDisplayTypeChanged(oldValue: Int, newValue: Int) {
         if newValue == 0 {
+            // 1. If there's no display, set baseDisplayCanTilt to false, and set the "new voicemail" detection method to 4 (NEON) if it's set to 6 (FSK and NEON).
             baseDisplayCanTilt = false
             if voicemailIndication == 6 {
                 voicemailIndication = 4
             }
+            // 2. If cordless device renaming is set to 2 (base and cordless devices), set it to 1 (cordless devices only).
             if handsetRenaming == 2 {
                 handsetRenaming = 1
             }
+            // 3. If line in use status is set to 2 (Display) or 3 (Display and Light), set them to 0 (none)
             if landlineInUseStatusOnBase > 1 {
                 landlineInUseStatusOnBase = 0
             }
-            if cellLineInUseStatusOnBase >= 2 {
+            if cellLineInUseStatusOnBase > 1 {
                 cellLineInUseStatusOnBase = 0
             }
+            // 4. If the base cell line ringtone is set to 3 (selectable), set it to 1 (landline ringtone).
             if baseCellRingtone == 3 {
                 baseCellRingtone = 1
             }
+            // 5. If base speed dial capacity is greater than 10, set it to exactly 10.
             if baseSpeedDialCapacity > 10 {
                 baseSpeedDialCapacity = 10
             }
+            // 6. If voicemailQuickDial is 3 or higher (accessed by menu items), set it to 0 (none).
             if voicemailQuickDial > 2 {
                 voicemailQuickDial = 0
             }
+            // 7. Set hasTalkingPhonebook to false and set all navigation button-related properties to 0/false.
             hasTalkingPhonebook = false
             baseNavigatorKeyType = 0
             baseNavigatorKeyCenterButton = 0
+            baseNavigatorKeyUpDownVolume = false
+            baseNavigatorKeyLeftRightRepeatSkip = false
+            baseNavigatorKeyStandbyShortcuts = false
             baseNavigatorKeyStandbyShortcuts = false
         }
+        // 8. If the base has no display or only has a message counter, reset all properties related to displays. If the base redial capacity is greater than 1, set it to 1. If not cordless, set the phonebook, caller ID list, and call block list capacity to 0.
         if newValue <= 2 {
             baseSoftKeysBottom = 0
             baseSoftKeysSide = 0
-            basePhonebookCapacity = 0
-            baseCallerIDCapacity = 0
+            if !isCordless {
+                basePhonebookCapacity = 0
+                baseCallerIDCapacity = 0
+                callBlockCapacity = 0
+            }
             if baseRedialCapacity >= 2 {
                 baseRedialCapacity = 1
             }
         }
-        if newValue < 4 {
+        // 9. If the base doesn't have a color or full-dot monochrome display and baseMainMenuLayout is greater than 1 (list), set it to 1.
+        if newValue < 4 && baseMainMenuLayout > 1 {
             baseMainMenuLayout = 0
         }
-        if newValue == 7 || newValue == 9 {
-            baseDisplayBacklightColorBinding.wrappedValue = .white
-        }
+        // 10. If the base doesn't have a color display and baseDisplayBrightnessContrastAdjustment is 2 (brightness) or 3 (brightness/contrast), set it to 1 (contrast).
         if newValue == 8 || newValue < 7 && baseDisplayBrightnessContrastAdjustment > 1 {
             baseDisplayBrightnessContrastAdjustment = 1
         }
-        if newValue < 3 || newValue > 6 {
+        // 11. If the base has a color display or no display at all, reset the display backlight color to white.
+        if newValue < 2 || newValue == 7 || newValue == 9 {
             let colorComponents = Color.Components(fromColor: .white)
             baseDisplayBacklightColorRed = colorComponents.red
             baseDisplayBacklightColorGreen = colorComponents.green
@@ -2018,7 +2092,9 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         }
     }
 
+    // This method handles changes to the base's navigation button type.
     func baseNavigatorKeyTypeChanged(oldValue: Int, newValue: Int) {
+        // If there's no navigation button, reset all related properties.
         if newValue == 0 {
             baseNavigatorKeyCenterButton = 0
             baseNavigatorKeyUpDownVolume = false
@@ -2030,29 +2106,17 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         }
     }
 
-    func baseSoftKeysBottomChanged(oldValue: Int, newValue: Int) {
-        if oldValue == 0 && newValue == 1 {
-            baseSoftKeysBottom = 2
-        } else if oldValue == 2 && newValue == 1 {
-            baseSoftKeysBottom = 0
-        }
-    }
-
-    func baseSoftKeysSideChanged(oldValue: Int, newValue: Int) {
-        if oldValue == 0 && newValue == 1 {
-            baseSoftKeysSide = 2
-        } else if oldValue == 2 && newValue == 1 {
-            baseSoftKeysSide = 0
-        }
-    }
-
+    // This method handles changes to whether the base has a keypad.
     func hasBaseKeypadChanged(oldValue: Bool, newValue: Bool) {
+        // 1. If the base has a keypad, it's too big to be a charger-style base, so set hasChargerSizeBase to false.
         if newValue && hasChargerSizeBase {
             hasChargerSizeBase = false
         }
-        if newValue && baseCellRingtone == 0 {
+        // 2. If the base has a keypad and Bluetooth cell phone linking, and baseCellRingtone is 0 (none), set it to 1 (landline ringtone).
+        if newValue && baseBluetoothCellPhonesSupported > 0 && baseCellRingtone == 0 {
             baseCellRingtone = 1
         }
+        // 3. If the base doesn't have a keypad, set baseOneTouchDialCard to 1 (paper) if it's 2 (display), set baseOneTouchDialExpansionModulesSupported to false, set hasQZ and hasKeypadLock to false, and set voicemailQuickDial to 0 (none) if it's 2 (speed dial 1).
         if !newValue {
             if baseOneTouchDialCard == 2 {
                 baseOneTouchDialCard = 1
@@ -2066,18 +2130,25 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         }
     }
 
+    // This method handles changes to whether the base has a speakerphone.
     func hasBaseSpeakerphoneChanged(oldValue: Bool, newValue: Bool) {
+        // If the base has a speakerphone, set voIPCordlessDeviceLineBehavior to 0 (all share the same lines) if it has a corded receiver, and set hasBaseIntercom to true.
         if newValue {
-            voIPCordlessDeviceLineBehavior = 0
+            if !hasCordedReceiver {
+                voIPCordlessDeviceLineBehavior = 0
+            }
             hasBaseIntercom = true
         }
     }
 
+    // This method handles changes to the phone's main line connection type.
     func landlineConnectionTypeChanged(oldValue: Int, newValue: Int) {
+        // 1. If digital/VoIP/cellular-based or an analog/VoIP combo, set dialMode to 1 (tone only) and set supportsPBXFeatures to false.
         if newValue > 0 {
             dialMode = 1
             supportsPBXFeatures = false
         }
+        // 2. If VoIP/cellular-based or an analog/VoIP combo, set cordedPowerSource to 2 (AC power) if it's set to 0 (line power only) or 1 (batteries), and set cordlessPowerBackupMode to 0 (external backup if available) if it's set to 1 (place handset on base if cordless-only and line power if corded/cordless) and it's a corded/cordless phone.
         if newValue > 1 {
             if cordedPowerSource < 2 {
                 cordedPowerSource = 2
@@ -2086,52 +2157,72 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
                 cordlessPowerBackupMode = 0
             }
         }
+        // 3. If cellular-based or an analog/VoIP combo phone, set the phone grade to 0 (residential/small business).
         if newValue > 3 {
             grade = 0
         }
+        // 4. If analog or digital and there are more than 4 lines, set the number of lines to 1.
         if newValue < 2 && numberOfLandlines > 4 {
             numberOfLandlines = 1
         }
+        // If not an Ethernet phone, set supportsPoE to false.
         if newValue != 2 && newValue != 5 {
             supportsPoE = false
         }
     }
 
+    // This method handles changes to whether the phone supports PoE.
     func supportsPoEChanged(oldValue: Bool, newValue: Bool) {
+        // If not supported and cordedPowerSource is 0 (no power when PoE isn't available), set it to 2 (AC power).
         if !newValue && cordedPowerSource == 0 {
             cordedPowerSource = 2
         }
     }
 
+    // This method handles changes to the cordless power backup mode.
     func cordlessPowerBackupModeChanged(oldValue: Int, newValue: Int) {
+        // If place-on-base power backup isn't supported, reset all related properties.
         if newValue != 1 {
             cordlessPowerBackupReturnBehavior = 0
+            for handset in cordlessHandsetsIHave {
+                handset.supportsPlaceOnBasePowerBackup = false
+                handset.keyLockWhenPowerReturns = false
+            }
         }
     }
 
+    // This method handles changes to whether the base supports intercom.
     func hasBaseIntercomChanged(oldValue: Bool, newValue: Bool) {
+        // If the base doesn't have intercom, set locatorButtons to 0 (single button pages all handsets).
         if !newValue {
             locatorButtons = 0
         }
     }
 
+    // This method handles changes to the base's locator buttons.
     func locatorButtonsChanged(oldValue: Int, newValue: Int) {
-        if newValue == 0 {
+        // 1. If the base has a single locator button to page all handsets and deregistration is 0 (not supported), set it to 1 (allow deregistering this cordless device from itself).
+        if newValue == 0 && deregistration == 0 {
             deregistration = 1
         }
+        // 2. If the base has separate locator buttons for each handset, set handsetLocatorUsesIntercom to true and placeOnBaseAutoRegister to false.
         if newValue > 0 {
             handsetLocatorUsesIntercom = true
             placeOnBaseAutoRegister = false
         }
     }
 
+    // This method handles changes to the corded receiver casing type.
     func cordedReceiverCasingTypeChanged(oldVale: Int, newValue: Int) {
+        // If the corded receiver casing type is greater than 0 (solid), make the phone corded/cordless.
         if newValue > 0 {
             cordedReceiverMainColorAlpha = 1
         }
     }
 
+    // This method handles changes to the corded receiver color.
     func cordedReceiverColorChanged(oldValue: Color, newValue: Color) {
+        // 1. If the corded receiver color is set, make the phone corded/cordless.
         if newValue != .clear {
             if doublesAs > 0 && doublesAs < 3 {
                 doublesAs = 0
@@ -2139,7 +2230,7 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
             for handset in cordlessHandsetsIHave {
                 handset.fitsOnBase = false
             }
-            if maxCordlessHandsets == -1 {
+            if maxCordlessHandsets == Int.max && cordlessDeviceLinkingMethod < 4 {
                 maxCordlessHandsets = 1
             }
             if cordlessDeviceLinkingMethod > 1 && cordlessDeviceLinkingMethod != 4 {
@@ -2164,7 +2255,9 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         }
     }
 
+    // This method handles changes to the corded phone style.
     func cordedPhoneTypeChanged(oldValue: Int, newValue: Int) {
+        // 1. If it's not a push-button desk phone, reset wallMountability to 1 (holes on back), baseOneTouchDialCard to 0 (none) if it's set to 1 (paper) or 2 (display), and reset all properties relating to features that rotary, slim, baseless, novelty, and vintage phones don't have.
         if newValue > 0 {
             wallMountability = 1
             if baseOneTouchDialCard > 1 {
@@ -2182,6 +2275,7 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
             baseBluetoothCellPhonesSupported = 0
             hasTalkingCallerID = false
         }
+        // 2. If not a slim push-button phone, set switchHookType to 0 (press on base) if it's 1 (press on receiver) and set baseKeyBacklightAmount to 3 (numbers + all function buttons) if it's set to 6 (front light).
         if newValue != 2 {
             if switchHookType == 1 {
                 switchHookType = 0
@@ -2190,6 +2284,7 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
                 baseKeyBacklightAmount = 3
             }
         }
+        // 3. If it's a rotary phone, set the corded receiver volume adjustment type to 1 (switch/dial) if it's 2 (buttons), set the ringer volume adjustment type to 0 (switch/dial) if it's 1 (buttons), and reset all properties relating to features rotary phones don't have.
         if newValue == 1 || newValue == 3 {
             if cordedReceiverVolumeAdjustmentType > 1 {
                 cordedReceiverVolumeAdjustmentType = 1
@@ -2208,7 +2303,9 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         }
     }
 
+    // This method handles changes to the corded phone's ringer type.
     func cordedRingerTypeChanged(oldValue: Int, newValue: Int) {
+        // 1. If it's a bell ringer, set cordedRingerLocation to 0 (base), and reset all properties relating to features not found on bell phones.
         if newValue == 0 {
             cordedRingerLocation = 0
             hasBaseSpeakerphone = false
@@ -2227,12 +2324,15 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         }
     }
 
+    // This method handles changes to how cordless handsets are deregistered from this phone.
     func deregistrationChanged(oldValue: Int, newValue: Int) {
+        // If deregistration isn't supported, set placeOnBaseAutoRegister to false.
         if newValue == 0 {
             placeOnBaseAutoRegister = false
         }
     }
 
+    // This method sets the registeredTo property of all cordless devices to 0 (base) if there aren't any registered desksets for this phone.
     func checkForRegisteredDesksets() {
         if desksets.isEmpty {
             for cordlessDevice in cordlessDevicesRegisteredToDesksets {
@@ -2243,12 +2343,14 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
 
     // MARK: - Duplicate Cordless Device
 
+    // This method duplicates cordlessDevice.
     func duplicateCordlessDevice(_ cordlessDevice: CordlessHandset) {
         // 1. Make sure the cordless device to be duplicated belongs to this phone.
-        guard cordlessDevice.phone == self else { return }
+        let cordlessDeviceBelongsToThisPhone = cordlessDevice.phone == self
+        guard cordlessDeviceBelongsToThisPhone else { return }
         // 2. Get the number of the cordless device to be duplicated.
         let originalNumber = cordlessDevice.handsetNumber
-        // 3. Shift existing cordless devices after the original.
+        // 3. Shift existing cordless devices after the original up by 1.
         for cordlessDevice in cordlessHandsetsIHave {
             if cordlessDevice.handsetNumber > originalNumber {
                 cordlessDevice.handsetNumber += 1
@@ -2265,12 +2367,14 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         }
     }
 
+    // This method duplicates charger.
     func duplicateCharger(_ charger: CordlessHandsetCharger) {
         // 1. Make sure the charger to be duplicated belongs to this phone.
-        guard charger.phone == self else { return }
+        let chargerBelongsToThisPhone = charger.phone == self
+        guard chargerBelongsToThisPhone else { return }
         // 2. Get the number of the charger to be duplicated.
         let originalNumber = charger.chargerNumber
-        // 3. Shift existing chargers after the original.
+        // 3. Shift existing chargers after the original up by 1.
         for charger in chargersIHave {
             if charger.chargerNumber > originalNumber {
                 charger.chargerNumber += 1
@@ -2280,7 +2384,7 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         let newCharger = charger.duplicate()
         let newChargerNumber = originalNumber + 1
         newCharger.chargerNumber = newChargerNumber
-        // 5. Insert newHandset after handset in the array.
+        // 5. Insert newCharger after charger in the array.
         if let index = chargersIHave.firstIndex(where: { $0.id == charger.id }) {
             let newIndex = index + 1
             chargersIHave.insert(newCharger, at: newIndex)

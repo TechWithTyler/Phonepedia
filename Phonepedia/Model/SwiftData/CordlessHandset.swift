@@ -565,10 +565,13 @@ final class CordlessHandset: CasingColorManipulatable, ChargeLightColorManipulat
     @Transient
     var phonebookTypeText: String {
         if usesBasePhonebook && phonebookCapacity > 0 {
+            // Shared and individual phonebook (uses the base phonebook and has its own)
             return CordlessHandset.HandsetPhonebookType.sharedAndIndividual.rawValue
         } else if usesBasePhonebook {
+            // Shared
             return CordlessHandset.HandsetPhonebookType.shared.rawValue
         } else if phonebookCapacity > 0 {
+            // Individual
             return CordlessHandset.HandsetPhonebookType.individual.rawValue
         } else {
             return "None"
@@ -879,50 +882,63 @@ final class CordlessHandset: CasingColorManipulatable, ChargeLightColorManipulat
 
     // MARK: - Property Change Handlers
 
+    // This method handles changes to the cordless device's brand.
     func brandChanged(oldValue: String, newValue: String) {
         if newValue.isEmpty {
             brand = Phone.mockBrand
         }
     }
 
+    // This method handles changes to the corded receiver casing type.
     func cordedReceiverCasingTypeChanged(oldValue: Int, newValue: Int) {
+        // If transparent, make it a corded deskset.
         if newValue > 0 {
             cordedReceiverMainColorAlpha = 1
         }
     }
 
+    // This method handles changes to the cordless device's phonebook capacity.
     func phonebookCapacityChanged(oldValue: Int, newValue: Int) {
+        // 1. If the new value is less than phonebookTransferRequiredMaxCapacity, set bluetoothPhonebookTransfers to false.
         if newValue < phonebookTransferRequiredMaxCapacity {
             bluetoothPhonebookTransfers = false
         }
+        // 2. If the cordless device doesn't have its own phonebook, set callerIDPhonebookMatch to false.
         if newValue == 0 {
-            redialNameDisplay = 0
             callerIDPhonebookMatch = false
+        }
+        // 3. If the cordless device doesn't have a phonebook, set hasTalkingPhonebook to false, set speedDialEntryMode to 0 (manual), and set redialNameDisplay to 0 (none).
+        if newValue == 0 && !usesBasePhonebook {
             hasTalkingPhonebook = false
             speedDialPhonebookEntryMode = 0
+            redialNameDisplay = 0
         }
     }
 
+    // This method handles changes to the handset style.
     func handsetStyleChanged(oldValue: Int, newValue: Int) {
+        // 1. If the handset style is a smartphone style, reset talkOffButtonType to 1 (talk and off buttons), set hasVibratorMotor and hasSpeakerphone to true, reset phonebook, caller ID list, and one-touch dial capacities, set sideVolumeButtons to true, and set displayType to 5 (color touchscreen).
         if newValue > 2 {
             talkOffButtonType = 1
             hasVibratorMotor = true
             hasSpeakerphone = true
-        }
-        if newValue == 2 {
-            displayType = 4
-            navigatorKeyType = 2
-        } else if newValue == 3 {
             phonebookCapacity = 50
             callerIDCapacity = 50
             oneTouchDialCapacity = 0
             sideVolumeButtons = true
             displayType = 5
         }
+        // 2. If it's a flip/side cell phone-style handset, set displayType to 4 (color) and navigatorKeyType to 2 (up/down/left/right button).
+        if newValue == 2 {
+            displayType = 4
+            navigatorKeyType = 2
+        }
     }
 
+    // This method handles changes to the cordless device's type.
 	func cordlessDeviceTypeChanged(oldValue: Int, newValue: Int) {
-		if newValue > 0 {
+        // 1. If it's not a handset, reset handsetStyle to 0 (traditional), reset talk/off button color properties, set fitsOnBase to false, batteryType to 0 (pack with plug), and keyFindersSupported to 0.
+        if newValue > 0 {
             handsetStyle = 0
             talkOffButtonType = 0
             talkOffColorLayer = 0
@@ -930,9 +946,11 @@ final class CordlessHandset: CasingColorManipulatable, ChargeLightColorManipulat
             batteryType = 0
             keyFindersSupported = 0
 		}
+        // 2. If it's a deskset, set hasSpeakerphone to true.
         if newValue == 1 {
             hasSpeakerphone = true
         }
+        // 3. If it's not a deskset, reset all properties related to desksets.
         if newValue != 1 {
             if let phone = phone {
                 phone.checkForRegisteredDesksets()
@@ -946,29 +964,38 @@ final class CordlessHandset: CasingColorManipulatable, ChargeLightColorManipulat
             cordedReceiverHookType = 0
         }
 	}
-    
+
+    // This method handles changes to the cordless device's release year.
     func releaseYearChanged(oldValue: Int, newValue: Int) {
+        // 1. If the acquisition year is older than the release year, set the acquisition year to the release year.
         if acquisitionYear < newValue && acquisitionYear != -1 {
             acquisitionYear = releaseYear
         }
+        // 2. If the release year is the current year, set the acquisition year to the current year.
         if newValue == currentYear {
             acquisitionYear = currentYear
         }
     }
 
+    // This method handles changes to the cordless device's total number of ringtones.
     func totalRingtonesChanged(oldValue: Int, newValue: Int) {
-        if newValue < oldValue && (intercomRingtone >= (totalRingtones + 1) || intercomRingtone == 1) {
-            intercomRingtone -= 1
+        // If the new value is less than the old value and intercomRingtone is set to a specific tone number which no longer exists, set it to the highest allowed value.
+        if newValue < oldValue && (intercomRingtone >= (totalRingtones + 1)) {
+            intercomRingtone = totalRingtones + 1
         }
     }
 
+    // This method handles changes to voicemail quick dial.
     func voicemailQuickDialChanged(oldValue: Int, newValue: Int) {
+        // If set to use speed dial 1 and the speed dial capacity is 10, set it to 9.
         if newValue == 2 && speedDialCapacity > 9 {
             speedDialCapacity = 9
         }
     }
 
+    // This method handles changes to the cordless device's display type.
 	func displayTypeChanged(oldValue: Int, newValue: Int) {
+        // 1. If there's no display, reset any properties which only apply to cordless devices with displays.
 		if newValue == 0 {
             desksetDisplayCanTilt = false
             if answeringSystemMenu > 0 {
@@ -979,18 +1006,23 @@ final class CordlessHandset: CasingColorManipulatable, ChargeLightColorManipulat
                 voicemailQuickDial = 0
             }
 		}
+        // 2. If the cordless device has a segmented monochrome or no display, set softKeys to 0.
 		if newValue <= 1 {
 			softKeys = 0
 		}
-        if newValue < 3 {
+        // 3. If it's not a full-dot monochrome or color display and mainMenuLayout is greater than 1 (list), set mainMenuLayout to 1.
+        if newValue < 3 && mainMenuLayout > 1 {
             mainMenuLayout = 0
         }
+        // 4. If it's a color display, set the backlight color to white.
         if newValue >= 5 {
             displayBacklightColorBinding.wrappedValue = .white
         }
+        // 5. If the cordless device doesn't have a color display and displayBrightnessContrastAdjustment is 2 (brightness) or 3 (brightness/contrast), set it to 1 (contrast).
         if newValue < 5 && displayBrightnessContrastAdjustment > 1 {
             displayBrightnessContrastAdjustment = 1
         }
+        // 6. If the cordless device has no display, reset the backlight color to white, menuUpdateMode to 0 (based on registered base), navigatorKeyType to 0 (none/non-standard layout), and navigatorKeyCenterButton to 0 (none).
 		if newValue == 0 {
             displayBacklightColorBinding.wrappedValue = .white
 			menuUpdateMode = 0
@@ -998,37 +1030,38 @@ final class CordlessHandset: CasingColorManipulatable, ChargeLightColorManipulat
 			navigatorKeyCenterButton = 0
 		}
 	}
-	
+
+    // This method handles changes to the number of soft keys.
 	func softKeysChanged(oldValue: Int, newValue: Int) {
-		if oldValue == 0 && newValue == 1 {
-			softKeys = 2
-		} else if oldValue == 2 && newValue == 1 {
-			softKeys = 0
-		}
+        // 1. If there are only 2 soft keys and navigatorKeyCenterButton is 3 (middle soft key), set it to 0 (none).
 		if newValue < 3 && navigatorKeyCenterButton == 3 {
 			navigatorKeyCenterButton = 0
 		}
+        // 2. If there are no soft keys, set lineButtons to 0 (physical).
 		if newValue == 0 {
 			lineButtons = 0
 		}
 	}
-	
+
+    // This method handles changes to whether the handset has side volume buttons.
 	func sideVolumeButtonsChanged(oldValue: Bool, newValue: Bool) {
+        // If the handset doesn't have side volume buttons, set navigatorKeyUpDownVolume to true and set ringerVolumeAdjustmentType
 		if !newValue {
 			navigatorKeyUpDownVolume = true
-            ringerVolumeAdjustmentType = 1
 		}
 	}
-    
+
+    // This method handles changes to the navigation button type.
     func navigatorKeyTypeChanged(oldValue: Int, newValue: Int) {
+        // If the cordless device doesn't have a navigation button or it has a non-standard layout, set navigatorKeyCenterButton to 0 (none).
         if newValue == 0 {
             navigatorKeyCenterButton = 0
-            navigatorKeyUpDownVolume = false
-            navigatorKeyStandbyShortcuts = false
         }
     }
-	
+
+    // This method handles changes to the cordless device's caller ID list capacity.
 	func callerIDCapacityChanged(oldValue: Int, newValue: Int) {
+        // If the caller ID list capacity is greater than 0, set usesBaseCallerID to false.
 		if newValue > 0 {
 			usesBaseCallerID = false
 		}
