@@ -54,6 +54,11 @@ struct PhoneMessagingView: View {
                 }
             }
             if phone.hasAnsweringSystem > 0 {
+                Picker("Message Count", selection: $phone.messageIndicationNewOrTotal) {
+                    Text("Total").tag(0)
+                    Text("New Then Old").tag(1)
+                }
+                InfoText("• Total: Displayed/announced message numbers are based on the total number of messages. For example, if there are 3 new and 4 old messages, the phone indicates that there are 5 messages, and if new message 2 is playing, it indicates that the 6th total message is playing.\n• New Then Old: Displayed/announced message numbers are only based on the number of new messages if any, otherwise it's based on the number of old messages. For example, if there are 3 new and 4 old messages, the phone indicates that there are 3 new messages, and if new message 2 is playing, it indicates that the 2nd new message is playing.")
                 Toggle("Allows Slowing Down Message Playback", isOn: $phone.canSlowDownMessagePlayback)
                     .toggleStyle(.stateLabelCheckbox(stateLabelPair: .yesNo))
                 InfoText("On a digital answering system, message playback can be slowed down without affecting the pitch. On a tape answering system, the tape is driven slower, resulting in not only slower playback speed but also lower pitch.")

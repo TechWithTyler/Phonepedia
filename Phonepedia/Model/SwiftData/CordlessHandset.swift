@@ -47,7 +47,7 @@ final class CordlessHandset: CasingColorManipulatable, ChargeLightColorManipulat
 
     // MARK: - Properties - Mock Handset
 
-    // The mock handset, which is used in Xcode previews and in the phone row preview in Settings. New cordless devices added to a phone use the phone's brand, the phone's main cordless device model number, and the phone's base colors.
+    // The mock handset.
     @Transient
     static var mockHandset: CordlessHandset {
         let phone = Phone.mockPhone
@@ -85,7 +85,7 @@ final class CordlessHandset: CasingColorManipulatable, ChargeLightColorManipulat
     // The year the user purchased/acquired the cordless device.
     var acquisitionYear: Int = currentYear
 
-    // Where the user acquired the phone. 0 = included with base/set, 1 = thrift store/sale, 2 = electronics store (new), 3 = online (used), 4 = online (new), 5 = gift.
+    // Where the user acquired the cordless device. 0 = included with base/set, 1 = thrift store/sale, 2 = electronics store (new), 3 = online (used), 4 = online (new), 5 = gift.
     var whereAcquired: Int = 0
 
     // Whether the handset fits on the base.

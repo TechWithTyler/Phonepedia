@@ -563,6 +563,9 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
     // The type of base display. 0 = none, 1 = LED message counter, 2 = LCD message counter, 3 = segmented monochrome, 4 = traditional monochrome, 5 = full-dot monochrome with status items, 6 = full-dot monochrome, 7 = color, 8 = monochrome touchscreen, 9 = color touchscreen.
     var baseDisplayType: Int = 0
 
+    // Whether the displayed/announced message number is always based on the total number of messages even if there are new messages (0), or only the number of new messages when there are any (1).
+    var messageIndicationNewOrTotal: Int = 0
+
     // Whether the base display has brightness and/or contrast adjustment. 0 = none, 1 = contrast, 2 = brightness, 3 = brightness and contrast.
     var baseDisplayBrightnessContrastAdjustment: Int = 0
 
@@ -1074,8 +1077,7 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         return phoneNumberInCollection + 1
     }
 
-    // Whether the model number ends in a dash followed by one or more digits.
-
+    // Whether the model number ends in a dash or plus followed by one or more digits.
     var modelNumberEndsInDashOrPlusFollowedByDigits: Bool {
         if let lastDashIndex = model.lastIndex(of: handsetNumberDigitRepresents == 1 ? "+" : "-") {
             let suffixStart = model.index(after: lastDashIndex)
@@ -1097,6 +1099,7 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         return neededReplacements && (baseIsBroken || cordlessDevicesAreBroken)
     }
 
+    // The part(s) of the phone needing replacement.
     @Transient
     var partsNeedingReplacement: String {
         let baseIsBroken = storageOrSetup % 2 != 0
@@ -1226,11 +1229,13 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         return cordlessHandsetsIHave.count >= maxCordlessHandsets + desksetHandsetCount
     }
 
+    // The cordless desksets the user has added to this phone.
     @Transient
     var desksets: [CordlessHandset] {
         return cordlessHandsetsIHave.filter { $0.cordlessDeviceType == 1 }
     }
 
+    // The cordless devices the user has added to this phone specified as being registered to a deskset.
     @Transient
     var cordlessDevicesRegisteredToDesksets: [CordlessHandset] {
         return cordlessHandsetsIHave.filter {
@@ -1248,7 +1253,7 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         return count
     }
 
-    // Whether the user has added too many cordless devices (at least 1 more than maxCordlessHandsets) to the phone based on how many can be registered to its base.
+    // Whether the user has added too many cordless devices (at least 1 more than maxCordlessHandsets) to the phone based on how many can be registered to its base and desksets.
     @Transient
     var tooManyCordlessDevices: Bool {
         return cordlessHandsetsIHave.count > maxCordlessHandsets + desksetHandsetCount
@@ -1354,6 +1359,12 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
     @Transient
     var hasBaseAccessibleAnsweringSystem: Bool {
         return hasAnsweringSystem == 1 || hasAnsweringSystem == 3
+    }
+
+    // Whether the base has an answering system message counter.
+    @Transient
+    var hasBaseMessageCounter: Bool {
+        return baseDisplayType == 1 || baseDisplayType == 2 || baseHasDisplayAndMessageCounter
     }
 
     // Whether the base has a speaker for a speakerphone, base intercom on a cordless phone, or an answering system that can be accessed from the base.
