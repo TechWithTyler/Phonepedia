@@ -175,10 +175,10 @@ struct PhoneMessagingView: View {
                 InfoText("Some answering systems allow you to record voice memos, which are saved like incoming messages but don't involve the phone line.")
                 Picker("Number of Mailboxes", selection: $phone.numberOfMailboxes) {
                     Text(phone.numberOfLandlines == 1 ? "1" : "1 For Each Line").tag(1)
-                    Text(phone.numberOfLandlines == 1 ? "2" : "2 For All Lines").tag(2)
-                    Text(phone.numberOfLandlines == 1 ? "3" : "3 For All Lines").tag(3)
-                    Text(phone.numberOfLandlines == 1 ? "4" : "4 For All Lines").tag(4)
-                    Text(phone.numberOfLandlines == 1 ? "5" : "5 For All Lines").tag(5)
+                    Text(phone.numberOfLandlines == 1 ? "2" : "2 Shared By Both Lines").tag(2)
+                    Text(phone.numberOfLandlines == 1 ? "3" : "3 Shared By All Lines").tag(3)
+                    Text(phone.numberOfLandlines == 1 ? "4" : "4 Shared By All Lines").tag(4)
+                    Text(phone.numberOfLandlines == 1 ? "5" : "5 Shared By All Lines").tag(5)
                 }
                 InfoText("Mailboxes allow you to organize messages for different people or purposes. In your greeting, instruct callers to choose the desired mailbox by pressing the required digits. If a caller doesn't enter anything, the message goes into the first mailbox. Example: \"For Jack, press 1, or just stay on the line. For Jill, press 2. For Jim, press 3.\"\nMost multi-line phones have one mailbox for each line, but some have multiple mailboxes that are shared by all lines.\nSome phones/answering systems designate one mailbox as the primary/general mailbox, separate from the numbered mailboxes. When determining how many mailboxes your phone has, count the primary mailbox as one of those mailboxes in addition to mailbox 1, 2, etc. For example, if your phone has a general mailbox and 2 others, it has 3 total.\nOn multi-line phones, each line has its own answering system, which can be independently turned on/off. On most multi-line phones, incoming messages will be stored in the answering system corresponding to the line receiving the call. On some phones, you can only remotely access the answering system of the line you're calling, while on others, you can access any line remotely no matter which line you're calling. Some phones store memo messages separately from incoming messages, meaning they won't play if playing a specific line's messages.")
                 if phone.numberOfMailboxes > 1 && (phone.hasBaseKeypad || phone.hasAnsweringSystem == 2) {
