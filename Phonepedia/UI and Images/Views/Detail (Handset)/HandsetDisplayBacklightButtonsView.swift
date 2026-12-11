@@ -144,6 +144,7 @@ struct HandsetDisplayBacklightButtonsView: View {
                 ButtonColorInfoView()
                 if handset.cordlessDeviceType < 2 && handset.displayType > 0 {
                     Toggle("Allows One-Touch Call to Preset Number", isOn: $handset.supportsOneTouchCallToPresetNumber)
+                        .toggleStyle(.stateLabelCheckbox(stateLabelPair: .yesNo))
                     OneTouchCallInfoView()
                 }
             }
