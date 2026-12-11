@@ -445,6 +445,8 @@ In most cases, if the base has a charge light/display message, the completion of
                 }
             }
             InfoText("Renaming a cordless device/base makes it easier to find the desired one in a list (e.g., when making intercom calls) and/or so you know where to put it. For example, if you have a handset in your kitchen, living room, and master bedroom, you might give each handset the names \"Kitchen\", \"Living RM\", and \"Bedroom\", respectively.\nIf the handset name shows in handset lists, the name is stored in the base, and the handset either links to the base when showing handset lists or syncs the list from the base.")
+            Toggle("Allows Cordless Device Number Reassignment", isOn: $phone.allowsHandsetNumberReassignment)
+            InfoText("Some phones allow changing the numbers of registered cordless devices without having to deregister/reregister them. The cordless device name and any settings for the cordless device stored in its slot in the base stay with that cordless device when the number changes.")
         }
     }
 
