@@ -190,9 +190,6 @@ final class CordlessHandset: CasingColorManipulatable, ChargeLightColorManipulat
     // The corded receiver accent color's blue component.
     var cordedReceiverAccentColorBlue: Double = 0
 
-    // The corded receiver's casing type. 0 = solid, 1 = transparent tinted, 2 = transparent clear
-    var cordedReceiverCasingType: Int = 0
-
     // The key backlight color's red component.
     var keyBacklightColorRed: Double = 0
 
@@ -886,14 +883,6 @@ final class CordlessHandset: CasingColorManipulatable, ChargeLightColorManipulat
     func brandChanged(oldValue: String, newValue: String) {
         if newValue.isEmpty {
             brand = Phone.mockBrand
-        }
-    }
-
-    // This method handles changes to the corded receiver casing type.
-    func cordedReceiverCasingTypeChanged(oldValue: Int, newValue: Int) {
-        // If transparent, make it a corded deskset.
-        if newValue > 0 {
-            cordedReceiverMainColorAlpha = 1
         }
     }
 

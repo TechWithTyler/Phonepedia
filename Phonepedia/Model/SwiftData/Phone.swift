@@ -166,9 +166,6 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
     // The corded receiver accent color's blue component.
     var cordedReceiverAccentColorBlue: Double = 0
 
-    // The corded receiver's casing type. 0 = solid, 1 = transparent tinted, 2 = transparent clear
-    var cordedReceiverCasingType: Int = 0
-
     // The base LED message counter color's red component.
     var baseLEDMessageCounterColorRed: Double = 255
 
@@ -228,6 +225,9 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
 
     // Whether the phone supports cordless device deregistration. 0 = not supported, 1 = from the cordless device to be deregistered, 2 = one from any cordless device/base, 3 = multiple from any cordless device/base, 4 = all from base.
     var deregistration: Int = 2
+
+    // Whether cordless device numbers can be reassigned without changing registration.
+    var allowsHandsetNumberReassignment: Bool = false
 
     // The button type. 0 = spaced, 1 = spaced with click feel, 2 = some spaced, some diamond-cut, 3 = some spaced with click feel, some diamond-cut, 4 = diamond-cut, 5 = touch button panel.
     var buttonType: Int = 0
@@ -2220,14 +2220,6 @@ final class Phone: CasingColorManipulatable, ChargeLightColorManipulatable, Cord
         if newValue > 0 {
             handsetLocatorUsesIntercom = true
             placeOnBaseAutoRegister = false
-        }
-    }
-
-    // This method handles changes to the corded receiver casing type.
-    func cordedReceiverCasingTypeChanged(oldVale: Int, newValue: Int) {
-        // If the corded receiver casing type is greater than 0 (solid), make the phone corded/cordless.
-        if newValue > 0 {
-            cordedReceiverMainColorAlpha = 1
         }
     }
 
